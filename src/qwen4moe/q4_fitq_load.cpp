@@ -1238,6 +1238,7 @@ std::unique_ptr<gguf_model_file> gguf_model_file::open_fitq(const std::string & 
         bk.tabdescs.emplace_back();
         fitq_table_desc & tab = bk.tabdescs.back();
         tab.head_dim          = (int32_t) ple_hd;
+        tab.file_path         = fref.path();
         uint64_t cur_row      = 0;
         uint64_t tab_bytes    = 0;
 
@@ -1262,7 +1263,9 @@ std::unique_ptr<gguf_model_file> gguf_model_file::open_fitq(const std::string & 
                 sh.row_words = fitq_packedrow_stride_words(sr->code, (int32_t) ple_hd);
                 sh.row_bytes = (uint64_t) sh.row_words * 4ull;
                 sh.data      = sr->part("streams")->ptr;
+                sh.data_off  = fref.payload_offset() + sr->part("streams")->offset;
                 sh.scale     = reinterpret_cast<const uint16_t *>(sr->part("scale")->ptr);
+                sh.scale_off = fref.payload_offset() + sr->part("scale")->offset;
                 tab_bytes += sr->part("streams")->nbytes + sr->part("scale")->nbytes;
             } else if (sr->kind == fitq_kind::int8row) {
                 sh.code      = FITQ_PLAIN8;
@@ -1270,13 +1273,16 @@ std::unique_ptr<gguf_model_file> gguf_model_file::open_fitq(const std::string & 
                 sh.centre256 = 32768;
                 sh.row_bytes = (uint64_t) ple_hd;
                 sh.data      = sr->part("u8")->ptr;
+                sh.data_off  = fref.payload_offset() + sr->part("u8")->offset;
                 sh.scale     = reinterpret_cast<const uint16_t *>(sr->part("scale")->ptr);
+                sh.scale_off = fref.payload_offset() + sr->part("scale")->offset;
                 tab_bytes += sr->part("u8")->nbytes + sr->part("scale")->nbytes;
             } else if (sr->kind == fitq_kind::exact) {
                 sh.code       = -2;
                 sh.exact_type = exact_ggml_type(sr->dtype, fref.path() + ": " + snm);
                 sh.row_bytes  = row_bytes(sh.exact_type, (int64_t) ple_hd);
                 sh.data       = sr->part("data")->ptr;
+                sh.data_off   = fref.payload_offset() + sr->part("data")->offset;
                 tab_bytes += sr->part("data")->nbytes;
             } else {
                 throw error(fref.path() + ": unsupported kind for PLE shard \"" + snm + "\"");
