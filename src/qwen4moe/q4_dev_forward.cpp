@@ -1278,6 +1278,7 @@ struct runner {
         // repeatable run (--repeatable keeps the canonical path), so MAYA_Q4_GPU_PREFILL=0 restores the canonical
         // arithmetic at a prompt and --repeatable cannot be turned non-canonical by that switch
         f.fb->set_prompt_fast(prefill_on(f) && f.fast != 0);
+        f.fb->set_ablate(f.ablate);
         // Verify-window norms run the same fast norm as T = 1 decode in one launch (never under --repeatable).
         struct win_guard {
             q4_dev_fb * fb;
