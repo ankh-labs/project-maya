@@ -592,6 +592,7 @@ class q4g_ops final : public q4g_ops_base, public q4_dev_fb, public q4_dev_mm_mu
     }
     void set_prompt_fast(bool on) override { tls().prompt_fast = on; }
     void set_verify_window(bool on) override { tls().verify_window = on; }
+    void set_ablate(bool on) override { tls().ablate = on; }
     void set_fast_class(uint32_t cls) override { tls().fast_cls = cls; }
     void set_kernels2(bool on) override { tls().kernels2 = on; }
 #if (defined(Q4_GPU_HIP) || defined(Q4_GPU_CUDA)) && !defined(Q4_GPU_EMU)
@@ -1809,6 +1810,9 @@ class q4g_ops final : public q4g_ops_base, public q4_dev_fb, public q4_dev_mm_mu
         q4g_elem(st(l), a);
     }
     void steer(const q4_launch & l, const q4a_steer & a) override {
+#if defined(Q4_GPU_CUDA) && !defined(Q4_GPU_EMU)
+        flush_deferred_moe_comb(l);
+#endif
         pf_span pf(*this, l, PF_ELEM, a.rows > 8);
         q4g_steer(st(l), a);
     }
@@ -2411,7 +2415,7 @@ class q4g_ops final : public q4g_ops_base, public q4_dev_fb, public q4_dev_mm_mu
         q4a_mm              ab         = a;
         const uint64_t hc_q8_need =
             (q4_i8g128_row_bytes(4 * a.w.n_out) / sizeof(float)) * (uint64_t) a.T;
-        const bool want_bf16 = hcfast_ && tls().kernels2 && res16_mode_ > 0 && a.epi == q4_epi_none &&
+        const bool want_bf16 = hcfast_ && tls().kernels2 && !tls().ablate && res16_mode_ > 0 && a.epi == q4_epi_none &&
                                gc.cc >= 80 && (gc.i8g128_imma_state == 2 || gc.i8g128_imma_state == 4) &&
                                (size_t) l.dev < q8_n_.size() && q8_n_[(size_t) l.dev] >= hc_q8_need &&
                                a.w.n_out <= 2048 && (a.w.n_out & 127) == 0 && a.y != nullptr &&
@@ -2515,7 +2519,7 @@ class q4g_ops final : public q4g_ops_base, public q4_dev_fb, public q4_dev_mm_mu
         c.idx    = contig_down ? e.inv_bucket : nullptr;
 #    if defined(Q4_GPU_CUDA)
         flush_deferred_moe_comb(l);
-        if (down_bf16 && tls().kernels2 && e.T > 8 && (c.n & 3) == 0 && c.n <= 2048 && c.k_il > 0 &&
+        if (down_bf16 && tls().kernels2 && !tls().ablate && e.T > 8 && (c.n & 3) == 0 && c.n <= 2048 && c.k_il > 0 &&
             c.wts != nullptr && (((uintptr_t) c.a & 7u) == 0u) && (((uintptr_t) c.b & 15u) == 0u)) {
             tls().moe_comb = {true, l.dev, l, c};
             return true;
@@ -3325,6 +3329,7 @@ class q4g_ops final : public q4g_ops_base, public q4_dev_fb, public q4_dev_mm_mu
         bool     fast          = false;  // this class's decode GEMV (q4fast_*)
         bool     prompt_fast   = false;  // the prompt-sized GEMMs' fast bodies (set_prompt_fast)
         bool     verify_window = false;  // verify-window fast norm over all rows (set_verify_window)
+        bool     ablate        = false;  // the step calls steer on residual writes (set_ablate)
         bool     kernels2      = false;  // rebuilt shared kernels (MAYA_Q4_GPU_KERNELS2)
         uint32_t fast_cls    = 0;      // the class of the next mm calls (q4fast_*; 0: unknown)
 #if (defined(Q4_GPU_HIP) || defined(Q4_GPU_CUDA)) && !defined(Q4_GPU_EMU)
