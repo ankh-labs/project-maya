@@ -20,10 +20,10 @@ Statuses: `done` (maya-qwen4moe has it: its flag, key or setting is in `src/qwen
 - ds4: 56 flags here, 54 in the plan.
 - hy4: 59 flags here, 48 in the plan.
 - distinct flags: 270 here, 264 in the plan.
-- docs/SETTINGS.md: 936 rows of its setting tables name a setting (ds4 281, hy4 146, ik2 85, ling 1, maya 242, mm3 45, shared 136); 1 more names none and is not an item (`Models page: Refusal ablation`). 827 of the rows name an environment variable, 98 a flag (both: 5), 16 only a config, request or GEN key. The plan says about 600 engine-setting rows: that is the rows naming a variable (827).
-- Branches on a family, an engine_kind or an engine's program name: maya.py 179, serve/server.py 21, serve/models.py 60.
+- docs/SETTINGS.md: 939 rows of its setting tables name a setting (ds4 281, hy4 146, ik2 85, ling 1, maya 242, mm3 45, shared 139); 1 more names none and is not an item (`Models page: Refusal ablation`). 830 of the rows name an environment variable, 98 a flag (both: 5), 16 only a config, request or GEN key. The plan says about 600 engine-setting rows: that is the rows naming a variable (830).
+- Branches on a family, an engine_kind or an engine's program name: maya.py 181, serve/server.py 21, serve/models.py 60.
 
-Rows: 131 (done 32, partial 23, planned 35, open 2, n/a 39).
+Rows: 132 (done 33, partial 23, planned 35, open 2, n/a 39).
 
 ## 2. The rows
 
@@ -129,6 +129,7 @@ Rows: 131 (done 32, partial 23, planned 35, open 2, n/a 39).
 | `prefill-lend` | The prompt path borrows expert-pool room (--prefill auto, MAYA_PREFILL_LEND_PCT); INFO prefill_batched | maya, ds4, hy4, ling | planned: GPU backend (G12), 3A (The prompt path borrows expert-pool room); --prefill here is the chunk size (row prefill-chunk), not GLM's room borrowing | - | - | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | - |
 | `prefix-reuse` | Prefix reuse between requests: the positions a prompt shares with the conversation's cache are not read again (DONE reused); maya's switch that turns reuse off so that every prompt is read from token 0 (MAYA_GLM_NO_REUSE) | maya, ds4, mm3, hy4, ik2, ling | partial: prefix reuse is built and reported (DONE reused; tests/qwen4moe/test_serve.cpp test_cache and the contract test) on the restore points of tests/qwen4moe/test_convo.cpp; a switch that turns reuse off for a cold measurement (GEN cold=1) is not built: 3A (Checks and measurements) | `code:src/qwen4moe/q4_serve.cpp:reused` | `tests/qwen4moe/test_serve.cpp`, `serve/test_qwen4moe_contract.py` | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | CI (ubuntu-latest) and Sun (CPU, x86-64); no GPU test yet (Step 9) |
 | `quality-modes` | Quality measurements against a reference: --ppl, --kld (--kld-save, --kld-topk, --chunks), --score / --write-ref | ds4, mm3, hy4 | planned: GPU backend (G12) where the model is; 3A (--ppl and --kld on the real model in Step 8, against llama.cpp c1ba741d); D3: check modes may follow the merge | - | - | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | - |
+| `qwen4-ple-row-cache` | The PLE row cache wired into the GPU backend and its O_DIRECT preload (MAYA_Q4_PLE_CACHE_MB, MAYA_Q4_PLE_LOAD_THREADS, MAYA_Q4_O_DIRECT) | - | done | `env:MAYA_Q4_O_DIRECT`, `env:MAYA_Q4_PLE_CACHE_MB`, `env:MAYA_Q4_PLE_LOAD_THREADS` | `tests/qwen4moe/test_dev_ple.cpp` | yes (the cache and O_DIRECT preload run in the CUDA backend) | shared code (the cache and the O_DIRECT preload are in the shared GPU backend) | not built or tested | Linux and Windows | RTX 3090 (sm_86), Qwen4-35B-A3B FITQ 4.0 bpw, Linux; Windows desktop build |
 | `qwen4-tokenizer` | The tokenizer on the server's side: the qwen4 pre-tokenizer, the prompt memo (MAYA_PROMPT_MEMO) | ds4 | done | `file:serve/qwen4_tokenizer.py`, `code:serve/server.py:load_qwen4_tokenizer` | `serve/test_qwen4_tokenizer.py`, `serve/test_qwen4_tokenizer_load.py` | n/a (server side) | n/a (server side) | n/a (server side) | Linux: in CI (python job); Windows: not run for Qwen4 yet | Sun (CPU, x86-64) and CI (ubuntu-latest) |
 | `repeatable` | Repeatable greedy across requests and starts: lane parity (--lane-parity, --repeatable) | maya, ds4, ling | partial: --repeatable is accepted (q4_main.cpp says the CPU backend has one canonical path) and every CPU lane gives the same bits (tests/qwen4moe/test_cpu_lane.cpp, tests/qwen4moe/test_ref.cpp); lane parity between the CPU and the GPU lanes (--lane-parity) is GPU backend (G12), 3A | `--repeatable` | `tests/qwen4moe/test_cpu_lane.cpp`, `tests/qwen4moe/test_ref.cpp` | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | CI (ubuntu-latest) and Sun (CPU, x86-64); no GPU test yet (Step 9) |
 | `request-tuning-keys` | The per-request tuning keys calibration measures with (GEN pcie_frac spec_min_p spec_cum suffix_draft lookup_trust cpu_threads read_chunks miss_skip_w miss_skip_from spec spec_n_min) | maya, ds4, mm3, hy4, ik2, ling | partial: the drafting keys spec, spec_n_min, spec_min_p, spec_cum, suffix_draft and lookup_trust are read and checked (a bad value refused; test_draft.cpp); pcie_frac, cpu_threads, read_chunks, miss_skip_w and miss_skip_from are taken and ignored until calibration and the GPU tiers use them: 3A (GEN keys: the per-request tuning keys that calibration measures with) | `gen:spec`, `gen:spec_n_min`, `gen:spec_min_p`, `gen:spec_cum`, `gen:suffix_draft`, `gen:lookup_trust` | `tests/qwen4moe/test_draft.cpp` | CPU reference only: the GPU backends draft nothing yet (backend::draft, 4.1-4.6) | CPU reference only: the GPU backends draft nothing yet (backend::draft, 4.1-4.6) | CPU reference only: the SYCL backend drafts nothing yet (backend::draft, 4.7) | Linux: CPU path in CI; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | CI only (ubuntu-latest, CPU, tiny GGUFs); no test PC yet (Step 9) |
@@ -478,7 +479,7 @@ Kept conversations: an agent's parent and workers on one model, PAUSE keep, kept
 
 - Flags: `--restore-dir` (ling), `--restore-dir-max-mb` (ling)
 - INFO / STAT keys: `slot_disk` (ds4), `slot_ram` (ds4), `slot_ram_bytes` (ds4), `slot_ram_cap` (ds4)
-- docs/SETTINGS.md: 30 rows: `IK2_PFX`, `IK2_PFX_LOG`, `IK2_PFX_STAGE`, `IK2_SESSION_CACHE_GB, IK2_SESSION_CACHE_MIN`, `MAYA_DS4_KEEP_THINKING`, `MAYA_DS4_PREFIX_GB`, `MAYA_DS4_PREFIX_KEEP`, `MAYA_DS4_PREFIX_MIN`, `MAYA_DS4_SLOT_CAP`, `MAYA_DS4_SLOT_DAYS`, `MAYA_DS4_SLOT_DIR`, `MAYA_DS4_SLOT_GB`, `MAYA_DS4_SLOT_KEEP`, `MAYA_DS4_SLOT_MIN`, `MAYA_DS4_SLOT_PREFAULT`, `MAYA_DS4_SLOT_RAM_GB`, `MAYA_GLM_KEEP_CANCELLED`, `MAYA_GLM_PREFIX_CUT`, `MAYA_GLM_PROMPT_CACHE_DIR`, `MAYA_GLM_SLOTS`, `MAYA_GLM_SLOT_KEEP, MAYA_GLM_SLOT_DAYS`, `MAYA_GLM_SLOT_MIN, MAYA_GLM_SLOT_GB, MAYA_GLM_SLOT_DIR`, `MAYA_HY4_SLOT_CAP`, `MAYA_HY4_SLOT_DAYS`, `MAYA_HY4_SLOT_DIR`, `MAYA_HY4_SLOT_GB`, `MAYA_HY4_SLOT_KEEP`, `MAYA_HY4_SLOT_MIN`, `MAYA_HY4_SLOT_RAM_GB`, `MAYA_HY4_SLOT_RING`
+- docs/SETTINGS.md: 30 rows: `IK2_PFX`, `IK2_PFX_LOG`, `IK2_PFX_STAGE`, `IK2_SESSION_CACHE_GB, IK2_SESSION_CACHE_MIN, IK2_SESSION_CACHE_DIR`, `MAYA_DS4_KEEP_THINKING`, `MAYA_DS4_PREFIX_GB`, `MAYA_DS4_PREFIX_KEEP`, `MAYA_DS4_PREFIX_MIN`, `MAYA_DS4_SLOT_CAP`, `MAYA_DS4_SLOT_DAYS`, `MAYA_DS4_SLOT_DIR`, `MAYA_DS4_SLOT_GB`, `MAYA_DS4_SLOT_KEEP`, `MAYA_DS4_SLOT_MIN`, `MAYA_DS4_SLOT_PREFAULT`, `MAYA_DS4_SLOT_RAM_GB`, `MAYA_GLM_KEEP_CANCELLED`, `MAYA_GLM_PREFIX_CUT`, `MAYA_GLM_SLOTS`, `MAYA_GLM_SLOT_KEEP, MAYA_GLM_SLOT_DAYS`, `MAYA_GLM_SLOT_MIN, MAYA_GLM_SLOT_GB, MAYA_GLM_SLOT_DIR`, `MAYA_HY4_SLOT_CAP`, `MAYA_HY4_SLOT_DAYS`, `MAYA_HY4_SLOT_DIR`, `MAYA_HY4_SLOT_GB`, `MAYA_HY4_SLOT_KEEP`, `MAYA_HY4_SLOT_MIN`, `MAYA_HY4_SLOT_RAM_GB`, `MAYA_HY4_SLOT_RING`, `MAYA_PROMPT_CACHE_DIR, MAYA_GLM_PROMPT_CACHE_DIR`
 
 ### kv-format
 
@@ -526,7 +527,7 @@ maya.py's bench and report per family: the exe, the chat, the model's name, the 
 
 maya.py's check_pc per family (what the PC must have) - check_pc's qwen4moe branches: V100 and up for NVIDIA, the text-only HIP rule, the Arc gates and the Intel refusal said out loud
 
-- Branches: 20 in `maya.py:check_pc`
+- Branches: 21 in `maya.py:check_pc`
 
 ### launcher-other-families
 
@@ -544,7 +545,7 @@ maya.py's server command per family: the model flag, the missing-file check, the
 
 maya.py's setup per family: the family chosen, its title, set_up_<family>, the Intel gates in the setup, the model option - the qwen4moe family: choose_family (--model qwen4, --qwen4moe-quant, a folder or GGUF through tools/qwen4moe_detect.py), its title, set_up_qwen4moe's steps, the Intel gates and the model option
 
-- Branches: 39 in `maya.py:_set_up`, `maya.py:choose_model`, `maya.py:main`, `maya.py:model_option`, `maya.py:set_up_ds4`, `maya.py:set_up_ik2`, `maya.py:set_up_ling`, `maya.py:set_up_nemochonk`, `maya.py:set_up_qwen4moe`, `maya.py:set_up_qwen`, `maya.py:setup_title`
+- Branches: 38 in `maya.py:_set_up`, `maya.py:choose_model`, `maya.py:main`, `maya.py:model_option`, `maya.py:set_up_ds4`, `maya.py:set_up_ik2`, `maya.py:set_up_ling`, `maya.py:set_up_nemochonk`, `maya.py:set_up_qwen4moe`, `maya.py:set_up_qwen`, `maya.py:setup_title`
 
 ### layer-split
 
@@ -847,6 +848,12 @@ Prefix reuse between requests: the positions a prompt shares with the conversati
 Quality measurements against a reference: --ppl, --kld (--kld-save, --kld-topk, --chunks), --score / --write-ref
 
 - Flags: `--chunks` (hy4), `--kld` (hy4), `--kld-save` (hy4), `--kld-topk` (hy4), `--ppl` (ds4, mm3), `--score` (mm3), `--write-ref` (mm3)
+
+### qwen4-ple-row-cache
+
+The PLE row cache wired into the GPU backend and its O_DIRECT preload (MAYA_Q4_PLE_CACHE_MB, MAYA_Q4_PLE_LOAD_THREADS, MAYA_Q4_O_DIRECT)
+
+- docs/SETTINGS.md: 3 rows: `MAYA_Q4_O_DIRECT`, `MAYA_Q4_PLE_CACHE_MB`, `MAYA_Q4_PLE_LOAD_THREADS`
 
 ### qwen4-tokenizer
 
@@ -2648,7 +2655,7 @@ Each row of a setting table, by section: the names in its first cell, whose sett
 | `IK2_RG_SLOTS` | ik2 | ik2-internals |
 | `IK2_CAND` | ik2 | ik2-internals |
 | `IK2_BATCH_PREFILL` | ik2 | ik2-internals |
-| `IK2_SESSION_CACHE_GB, IK2_SESSION_CACHE_MIN` | ik2 | kept-conversations |
+| `IK2_SESSION_CACHE_GB, IK2_SESSION_CACHE_MIN, IK2_SESSION_CACHE_DIR` | ik2 | kept-conversations |
 | `IK2_PAR_DECODE_PCT` | ik2 | parallel |
 | `IK2_FLASH, IK2_MV, IK2_GROUP, IK2_OVERLAP, IK2_PREFETCH, IK2_SCAN, IK2_RELB, IK2_BORROW` | ik2 | ik2-internals |
 | `IK2_DENSE` | ik2 | ik2-internals |
@@ -2665,7 +2672,7 @@ Each row of a setting table, by section: the names in its first cell, whose sett
 | `MAYA_GLM_DSA_GRAPHS` | maya | maya-internals |
 | `MAYA_GLM_LANE_ROW4` | maya | maya-internals |
 | `MAYA_GLM_NGRAM_DRAFT` | maya | lookup-drafting |
-| `MAYA_GLM_PROMPT_CACHE_DIR` | maya | kept-conversations |
+| `MAYA_PROMPT_CACHE_DIR, MAYA_GLM_PROMPT_CACHE_DIR` | maya | kept-conversations |
 | `MAYA_GLM_SPLIT_CARDS` | maya | layer-split |
 | `promote_min` | maya | expert-hot-cache |
 | `prefetch_n` | maya | maya-internals |
@@ -2693,6 +2700,9 @@ Each row of a setting table, by section: the names in its first cell, whose sett
 | `MAYA_Q4_GPU_PEER` | shared | layer-split |
 | `MAYA_Q4_RES16` | shared | prefill-gemm |
 | `MAYA_Q4_POOL_SPIN_US` | shared | cpu-threads |
+| `MAYA_Q4_PLE_CACHE_MB` | shared | qwen4-ple-row-cache |
+| `MAYA_Q4_PLE_LOAD_THREADS` | shared | qwen4-ple-row-cache |
+| `MAYA_Q4_O_DIRECT` | shared | qwen4-ple-row-cache |
 
 #### NemoChonk Nano: thinking off (`MAYA_NC_THINK_OFF`)
 
@@ -2872,7 +2882,8 @@ Each test in `maya.py`, `serve/server.py`, `serve/models.py`, in the order of th
 | `maya.py` | `check_pc` | `family == "minimax" [family]` | mm3 | launcher-check-pc |
 | `maya.py` | `check_pc` | `family == "ik2" [family]` | ik2 | launcher-check-pc |
 | `maya.py` | `check_pc` | `family == "hy4" [family]` | hy4 | launcher-check-pc |
-| `maya.py` | `check_pc` | `family in ("qwen4moe", "nemochonk") [family]` | qwen4moe | launcher-check-pc |
+| `maya.py` | `check_pc` | `family == "nemochonk" [family]` | - | launcher-check-pc |
+| `maya.py` | `check_pc` | `family == "qwen4moe" [family]` | qwen4moe | launcher-check-pc |
 | `maya.py` | `check_pc` | `family not in ("qwen4moe", "nemochonk") [family]` | qwen4moe | launcher-check-pc |
 | `maya.py` | `check_pc` | `family == 'nemochonk' [family]` | - | launcher-check-pc |
 | `maya.py` | `check_pc` | `family in ("ling", "qwen4moe", "nemochonk") [family]` | ling, qwen4moe | launcher-check-pc |
@@ -2984,8 +2995,6 @@ Each test in `maya.py`, `serve/server.py`, `serve/models.py`, in the order of th
 | `maya.py` | `_set_up` | `FAMILY_TITLE.get(family, Q.MODEL.get(family, family)) [lookup]` | - | launcher-setup |
 | `maya.py` | `_set_up` | `Q.MODEL.get(family, family) [lookup]` | - | launcher-setup |
 | `maya.py` | `_set_up` | `family != "nemochonk" and getattr(a, "drafting", None) in NEMOCHONK_DRAFT_CHOICES [family]` | - | launcher-setup |
-| `maya.py` | `_set_up` | `config_family(prev) != family [family]` | - | launcher-setup |
-| `maya.py` | `_set_up` | `config_family(c) == family and c.get("backend", "cuda") == a.backend [family]` | - | launcher-setup |
 | `maya.py` | `_set_up` | `family == "deepseek" [family]` | ds4 | launcher-setup |
 | `maya.py` | `_set_up` | `family == "minimax" [family]` | mm3 | launcher-setup |
 | `maya.py` | `_set_up` | `family == "qwen" [family]` | maya | launcher-setup |
@@ -3008,8 +3017,11 @@ Each test in `maya.py`, `serve/server.py`, `serve/models.py`, in the order of th
 | `maya.py` | `set_up_ling` | `config_family(prev) != "ling" [family]` | ling | launcher-setup |
 | `maya.py` | `set_up_qwen4moe` | `config_family(prev) != "qwen4moe" [family]` | qwen4moe | launcher-setup |
 | `maya.py` | `set_up_qwen4moe` | `config_family(prev) == "qwen4moe" [family]` | qwen4moe | launcher-setup |
+| `maya.py` | `_latest_family_config` | `prev and config_family(prev) == family and prev.get("backend", "cuda") == backend [family]` | - | **none** |
+| `maya.py` | `_latest_family_config` | `config_family(c) == family and c.get("backend", "cuda") == backend [family]` | - | **none** |
 | `maya.py` | `set_up_nemochonk` | `config_family(prev) != "nemochonk" [family]` | - | launcher-setup |
 | `maya.py` | `set_up_nemochonk` | `config_family(c) == "nemochonk" and (c.get("installer") or {}).get("nemochonk_quant") == key [family]` | - | launcher-setup |
+| `maya.py` | `model_option` | `family != "nemochonk" and getattr(a, "nemochonk_quant", None) [family]` | - | launcher-setup |
 | `maya.py` | `model_option` | `family == "glm" [family]` | maya | launcher-setup |
 | `maya.py` | `model_option` | `family == "qwen" [family]` | maya | launcher-setup |
 | `maya.py` | `model_option` | `family == "ik2" [family]` | ik2 | launcher-setup |

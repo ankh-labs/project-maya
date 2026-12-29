@@ -2654,6 +2654,29 @@
     "serve/test_qwen4moe_models.py"
    ],
    "note": "the GGUF read in place (pack_of), the trained context from its header with CONTEXT_TESTED and the contexts offered, the settings shown and applied as the engine's own flags, the choices, the description, what it runs from and what deleting it deletes, the drafting the config allows, and its catalog rows"
+  },
+  {
+   "id": "qwen4-ple-row-cache",
+   "feature": "The PLE row cache wired into the GPU backend and its O_DIRECT preload (MAYA_Q4_PLE_CACHE_MB, MAYA_Q4_PLE_LOAD_THREADS, MAYA_Q4_O_DIRECT)",
+   "covers": [
+    "setting:MAYA_Q4_O_DIRECT",
+    "setting:MAYA_Q4_PLE_CACHE_MB",
+    "setting:MAYA_Q4_PLE_LOAD_THREADS"
+   ],
+   "status": "done",
+   "qwen4moe": [
+    "env:MAYA_Q4_O_DIRECT",
+    "env:MAYA_Q4_PLE_CACHE_MB",
+    "env:MAYA_Q4_PLE_LOAD_THREADS"
+   ],
+   "test": [
+    "tests/qwen4moe/test_dev_ple.cpp"
+   ],
+   "cuda": "yes (the cache and O_DIRECT preload run in the CUDA backend)",
+   "hip": "shared code (the cache and the O_DIRECT preload are in the shared GPU backend)",
+   "sycl": "not built or tested",
+   "os": "Linux and Windows",
+   "tested_on": "RTX 3090 (sm_86), Qwen4-35B-A3B FITQ 4.0 bpw, Linux; Windows desktop build"
   }
  ]
 }
