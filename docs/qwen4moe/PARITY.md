@@ -20,10 +20,10 @@ Statuses: `done` (maya-qwen4moe has it: its flag, key or setting is in `src/qwen
 - ds4: 56 flags here, 54 in the plan.
 - hy4: 59 flags here, 48 in the plan.
 - distinct flags: 270 here, 264 in the plan.
-- docs/SETTINGS.md: 935 rows of its setting tables name a setting (ds4 281, hy4 146, ik2 85, ling 1, maya 241, mm3 45, shared 136); 1 more names none and is not an item (`Models page: Refusal ablation`). 826 of the rows name an environment variable, 98 a flag (both: 5), 16 only a config, request or GEN key. The plan says about 600 engine-setting rows: that is the rows naming a variable (826).
+- docs/SETTINGS.md: 936 rows of its setting tables name a setting (ds4 281, hy4 146, ik2 85, ling 1, maya 241, mm3 45, shared 137); 1 more names none and is not an item (`Models page: Refusal ablation`). 827 of the rows name an environment variable, 98 a flag (both: 5), 16 only a config, request or GEN key. The plan says about 600 engine-setting rows: that is the rows naming a variable (827).
 - Branches on a family, an engine_kind or an engine's program name: maya.py 179, serve/server.py 21, serve/models.py 60.
 
-Rows: 131 (done 32, partial 23, planned 35, open 2, n/a 39).
+Rows: 132 (done 33, partial 23, planned 35, open 2, n/a 39).
 
 ## 2. The rows
 
@@ -129,6 +129,7 @@ Rows: 131 (done 32, partial 23, planned 35, open 2, n/a 39).
 | `prefill-lend` | The prompt path borrows expert-pool room (--prefill auto, MAYA_PREFILL_LEND_PCT); INFO prefill_batched | maya, ds4, hy4, ling | planned: GPU backend (G12), 3A (The prompt path borrows expert-pool room); --prefill here is the chunk size (row prefill-chunk), not GLM's room borrowing | - | - | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | - |
 | `prefix-reuse` | Prefix reuse between requests: the positions a prompt shares with the conversation's cache are not read again (DONE reused); maya's switch that turns reuse off so that every prompt is read from token 0 (MAYA_GLM_NO_REUSE) | maya, ds4, mm3, hy4, ik2, ling | partial: prefix reuse is built and reported (DONE reused; tests/qwen4moe/test_serve.cpp test_cache and the contract test) on the restore points of tests/qwen4moe/test_convo.cpp; a switch that turns reuse off for a cold measurement (GEN cold=1) is not built: 3A (Checks and measurements) | `code:src/qwen4moe/q4_serve.cpp:reused` | `tests/qwen4moe/test_serve.cpp`, `serve/test_qwen4moe_contract.py` | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | CI (ubuntu-latest) and Sun (CPU, x86-64); no GPU test yet (Step 9) |
 | `quality-modes` | Quality measurements against a reference: --ppl, --kld (--kld-save, --kld-topk, --chunks), --score / --write-ref | ds4, mm3, hy4 | planned: GPU backend (G12) where the model is; 3A (--ppl and --kld on the real model in Step 8, against llama.cpp c1ba741d); D3: check modes may follow the merge | - | - | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | - |
+| `qwen4-fitq-odirect` | FITQ weight, embedding and table reads through O_DIRECT (MAYA_Q4_O_DIRECT) | - | done | `env:MAYA_Q4_O_DIRECT` | `tests/qwen4moe/test_fitq.cpp` | yes (direct reads in the CUDA weight upload and embedding conversion) | shared loader code | not built or tested | Linux and Windows | RTX 3090 (sm_86), Qwen4-35B-A3B FITQ 4.0 bpw, Linux; Windows desktop build |
 | `qwen4-tokenizer` | The tokenizer on the server's side: the qwen4 pre-tokenizer, the prompt memo (MAYA_PROMPT_MEMO) | ds4 | done | `file:serve/qwen4_tokenizer.py`, `code:serve/server.py:load_qwen4_tokenizer` | `serve/test_qwen4_tokenizer.py`, `serve/test_qwen4_tokenizer_load.py` | n/a (server side) | n/a (server side) | n/a (server side) | Linux: in CI (python job); Windows: not run for Qwen4 yet | Sun (CPU, x86-64) and CI (ubuntu-latest) |
 | `repeatable` | Repeatable greedy across requests and starts: lane parity (--lane-parity, --repeatable) | maya, ds4, ling | partial: --repeatable is accepted (q4_main.cpp says the CPU backend has one canonical path) and every CPU lane gives the same bits (tests/qwen4moe/test_cpu_lane.cpp, tests/qwen4moe/test_ref.cpp); lane parity between the CPU and the GPU lanes (--lane-parity) is GPU backend (G12), 3A | `--repeatable` | `tests/qwen4moe/test_cpu_lane.cpp`, `tests/qwen4moe/test_ref.cpp` | shared code; the CUDA backend is not built yet (4.1-4.6) | shared code; the HIP backend is not built yet (4.1-4.6) | shared code; the SYCL backend is not built yet (4.7) | Linux: the CPU path; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | CI (ubuntu-latest) and Sun (CPU, x86-64); no GPU test yet (Step 9) |
 | `request-tuning-keys` | The per-request tuning keys calibration measures with (GEN pcie_frac spec_min_p spec_cum suffix_draft lookup_trust cpu_threads read_chunks miss_skip_w miss_skip_from spec spec_n_min) | maya, ds4, mm3, hy4, ik2, ling | partial: the drafting keys spec, spec_n_min, spec_min_p, spec_cum, suffix_draft and lookup_trust are read and checked (a bad value refused; test_draft.cpp); pcie_frac, cpu_threads, read_chunks, miss_skip_w and miss_skip_from are taken and ignored until calibration and the GPU tiers use them: 3A (GEN keys: the per-request tuning keys that calibration measures with) | `gen:spec`, `gen:spec_n_min`, `gen:spec_min_p`, `gen:spec_cum`, `gen:suffix_draft`, `gen:lookup_trust` | `tests/qwen4moe/test_draft.cpp` | CPU reference only: the GPU backends draft nothing yet (backend::draft, 4.1-4.6) | CPU reference only: the GPU backends draft nothing yet (backend::draft, 4.1-4.6) | CPU reference only: the SYCL backend drafts nothing yet (backend::draft, 4.7) | Linux: CPU path in CI; Windows: not built yet (2.5 OS layer, 4.8 compile gate) | CI only (ubuntu-latest, CPU, tiny GGUFs); no test PC yet (Step 9) |
@@ -847,6 +848,12 @@ Prefix reuse between requests: the positions a prompt shares with the conversati
 Quality measurements against a reference: --ppl, --kld (--kld-save, --kld-topk, --chunks), --score / --write-ref
 
 - Flags: `--chunks` (hy4), `--kld` (hy4), `--kld-save` (hy4), `--kld-topk` (hy4), `--ppl` (ds4, mm3), `--score` (mm3), `--write-ref` (mm3)
+
+### qwen4-fitq-odirect
+
+FITQ weight, embedding and table reads through O_DIRECT (MAYA_Q4_O_DIRECT)
+
+- docs/SETTINGS.md: 1 row: `MAYA_Q4_O_DIRECT`
 
 ### qwen4-tokenizer
 
@@ -2692,6 +2699,7 @@ Each row of a setting table, by section: the names in its first cell, whose sett
 | `MAYA_Q4_GPU_PEER` | shared | layer-split |
 | `MAYA_Q4_RES16` | shared | prefill-gemm |
 | `MAYA_Q4_POOL_SPIN_US` | shared | cpu-threads |
+| `MAYA_Q4_O_DIRECT` | shared | qwen4-fitq-odirect |
 
 #### NemoChonk Nano: thinking off (`MAYA_NC_THINK_OFF`)
 
