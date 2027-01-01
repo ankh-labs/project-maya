@@ -7,6 +7,18 @@ import {authedFetch, getSessionToken, hasControl, isDisconnected, requestJson, a
 const auth = {fetch: authedFetch};
 import {modelName, S as store, emit as notify, DEFAULTS, P, PENALTIES, S, THINKING, confirmDialog, emit, loadPrefs, modelId, newModelCheck, setFamily, toast} from "./state.js";
 
+export async function refreshAuthConfig() {
+  try {
+    const resp = await fetch("api/auth/config", { cache: "no-store", headers: headers(), credentials: "same-origin" });
+    const data = await resp.json().catch(() => ({}));
+    store.authConfig = resp.ok ? data : null;
+  } catch (_err) {
+    store.authConfig = null;
+  }
+  notify();
+  return store.authConfig;
+}
+
 // ------------------------------------------------------------------ health: the model and its recommended settings
 let onHealth = () => {};
 export const whenHealth = (f) => { onHealth = f; };
